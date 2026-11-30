@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isSupabaseConfigured, readSupabaseCountries } from "@a1/database";
+import { hasSupabaseSettings, readSupabaseCountries } from "@a1/database";
 import type { Country } from "@/types";
 import CountryCard from "./CountryCard";
 import CountriesDirectory from "./CountriesDirectory";
@@ -13,11 +13,15 @@ export default function LiveCountriesDirectory({
 }: {
   fallbackCount: number;
 }) {
-  const [countries, setCountries] = useState<Country[]>(demoCountries);
+  const configured = hasSupabaseSettings();
+  const [countries, setCountries] = useState<Country[]>(
+    configured ? [] : demoCountries,
+  );
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"demo" | "live" | "error">(
-    isSupabaseConfigured() ? "live" : "demo",
+    configured ? "live" : "demo",
   );
+  const [loading, setLoading] = useState(configured);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -25,9 +29,11 @@ export default function LiveCountriesDirectory({
 
     readSupabaseCountries().then((result) => {
       if (!active) return;
+      setLoading(false);
       if (!result.configured) {
         setMode("demo");
         setCountries(demoCountries);
+        setError(null);
         return;
       }
       if (result.error) {
@@ -56,6 +62,12 @@ export default function LiveCountriesDirectory({
         status: "recruiting-market" as const,
       }));
       setCountries(mapped);
+    }).catch((readError: unknown) => {
+      if (!active) return;
+      setLoading(false);
+      setMode("error");
+      setCountries([]);
+      setError(readError instanceof Error ? readError.message : "Could not load countries.");
     });
 
     return () => {
@@ -68,7 +80,7 @@ export default function LiveCountriesDirectory({
       {error && (
         <div role="alert" style={{ color: "#b91c1c", marginBottom: "1rem" }}>
           <p>{error}</p>
-          <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry</button>
+          <button type="button" onClick={() => { setLoading(true); setRetry((value) => value + 1); }}>Retry</button>
         </div>
       )}
       {mode === "demo" && (
@@ -76,16 +88,18 @@ export default function LiveCountriesDirectory({
           Development demo data - Supabase is not configured.
         </p>
       )}
-      <CountriesDirectory
-        countries={countries}
-        cards={countries.map((country) => (
-          <CountryCard
-            key={country.slug}
-            country={country}
-            sampleCount={mode === "demo" ? countrySampleJobs(demoJobs, country.slug).length : 0}
-          />
-        ))}
-      />
+      {loading
+        ? <p role="status">Loading destinations…</p>
+        : <CountriesDirectory
+          countries={countries}
+          cards={countries.map((country) => (
+            <CountryCard
+              key={country.slug}
+              country={country}
+              sampleCount={mode === "demo" ? countrySampleJobs(demoJobs, country.slug).length : 0}
+            />
+          ))}
+        />}
       <span className="sr-only">{fallbackCount} demo-country fallback count is retained for static export.</span>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isSupabaseConfigured, readSupabaseJobCategories } from "@a1/database";
+import { hasSupabaseSettings, readSupabaseJobCategories } from "@a1/database";
 import type { JobCategory } from "@/types";
 import { jobCategories as demoCategories } from "@/data";
 import CategoryCard from "./CategoryCard";
@@ -13,12 +13,12 @@ export default function LiveCategoryDirectory({
   demoCards: React.ReactNode[];
 }) {
   const [categories, setCategories] = useState<JobCategory[]>(
-    isSupabaseConfigured()
+    hasSupabaseSettings()
       ? []
       : demoCategories,
   );
   const [mode, setMode] = useState<"demo" | "live" | "error">(
-    isSupabaseConfigured() ? "live" : "demo",
+    hasSupabaseSettings() ? "live" : "demo",
   );
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -50,6 +50,11 @@ export default function LiveCategoryDirectory({
         jobCount: 0,
         countries: [],
       })));
+    }).catch((readError: unknown) => {
+      if (!active) return;
+      setMode("error");
+      setCategories([]);
+      setError(readError instanceof Error ? readError.message : "Could not load published categories.");
     });
     return () => {
       active = false;

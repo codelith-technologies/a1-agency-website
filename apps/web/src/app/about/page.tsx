@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ArrowLeftRight, Building2, FileText, HeartHandshake, MapPin, MessagesSquare, Users } from "lucide-react";
 import { Breadcrumbs } from "@a1/ui";
-import EventsGallery from "@/components/about/EventsGallery";
+import LiveEventsGallery from "@/components/about/LiveEventsGallery";
 import { siteConfig } from "@/config/site";
 import { missionVisionContent } from "@/config/mission-vision";
 import { recruitmentFields } from "@/data";
@@ -130,7 +130,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <EventsGallery events={recruitmentEvents} />
+      <LiveEventsGallery fallbackEvents={recruitmentEvents} />
 
       <section className={styles.finalCta} aria-labelledby="next-heading">
         <div className="container-padded">

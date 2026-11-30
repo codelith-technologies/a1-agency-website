@@ -84,3 +84,38 @@ export async function readSupabasePublishedFaqs() {
     ? { configured: true, data: null, error: PUBLIC_READ_ERROR } as SupabaseReadResult<Record<string, unknown>>
     : { configured: true, data: data ?? [], error: null } as SupabaseReadResult<Record<string, unknown>>;
 }
+
+export async function readSupabasePublishedEvents() {
+  const supabase = createSupabaseBrowserClient();
+  if (!supabase) {
+    return { configured: false, data: [], error: null } as SupabaseReadResult<Record<string, unknown>>;
+  }
+
+  const { data, error } = await supabase
+    .from("events")
+    .select("id,title,description,event_date,location,image_path,status")
+    .eq("status", "published")
+    .order("event_date", { ascending: false });
+
+  return error
+    ? { configured: true, data: null, error: PUBLIC_READ_ERROR } as SupabaseReadResult<Record<string, unknown>>
+    : { configured: true, data: data ?? [], error: null } as SupabaseReadResult<Record<string, unknown>>;
+}
+
+export async function readSupabasePublishedAnnouncements() {
+  const supabase = createSupabaseBrowserClient();
+  if (!supabase) {
+    return { configured: false, data: [], error: null } as SupabaseReadResult<Record<string, unknown>>;
+  }
+
+  const { data, error } = await supabase
+    .from("announcements")
+    .select("id,title,body,published_at,status")
+    .eq("status", "published")
+    .lte("published_at", new Date().toISOString())
+    .order("published_at", { ascending: false });
+
+  return error
+    ? { configured: true, data: null, error: PUBLIC_READ_ERROR } as SupabaseReadResult<Record<string, unknown>>
+    : { configured: true, data: data ?? [], error: null } as SupabaseReadResult<Record<string, unknown>>;
+}

@@ -7,23 +7,25 @@ import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/admin/ui/Modal";
 import { Field, Input, Textarea, ActionButton } from "@/components/admin/ui";
 import { categorySchema, type CategoryFormValues } from "@/lib/schemas";
-import { saveCategoryAction } from "@/lib/actions";
 
 interface CategoryModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  category?: CategoryFormValues | null;
-  onSave: (savedCategory: CategoryFormValues) => void;
+  category: CategoryFormValues | null;
+  onSave: (category: CategoryFormValues) => Promise<string | null>;
 }
 
-export function CategoryModal({
-  open,
-  onOpenChange,
-  category,
-  onSave,
-}: CategoryModalProps) {
-  const [serverError, setServerError] = useState<string | null>(null);
+const emptyCategory: CategoryFormValues = {
+  name: "",
+  description: "",
+  slug: "",
+  icon: "Briefcase",
+  agencyConfirmed: false,
+  isPublished: false,
+};
 
+export function CategoryModal({ open, onOpenChange, category, onSave }: CategoryModalProps) {
+  const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
@@ -31,120 +33,79 @@ export function CategoryModal({
     formState: { errors, isSubmitting },
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
-    defaultValues: {
-      name: "",
-      description: "",
-      slug: "",
-      icon: "Briefcase",
-      jobCount: 0,
-      agencyConfirmed: true,
-    },
+    defaultValues: emptyCategory,
   });
 
-  const isEdit = Boolean(category?.id);
-
   useEffect(() => {
-    if (category) {
-      reset(category);
-    } else {
-      reset({
-        name: "",
-        description: "",
-        slug: "",
-        icon: "Briefcase",
-        jobCount: 0,
-        agencyConfirmed: true,
-      });
+    if (open) {
+      reset(category ?? emptyCategory);
     }
-    setServerError(null);
-  }, [category, reset, open]);
+  }, [category, open, reset]);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) setServerError(null);
+    onOpenChange(nextOpen);
+  };
 
   const onSubmit = async (data: CategoryFormValues) => {
     setServerError(null);
     try {
-      const payload: CategoryFormValues = {
+      const payload = {
         ...data,
-        id: category?.id || data.slug || data.name.toLowerCase().replace(/[^a-z0-9]/g, "-"),
-        slug: data.slug || data.name.toLowerCase().replace(/[^a-z0-9]/g, "-"),
+        id: category?.id,
+        slug: data.slug?.trim() || data.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+        agencyConfirmed: category?.agencyConfirmed ?? false,
       };
-
-      const res = await saveCategoryAction(payload);
-      if (!res.success) {
-        setServerError(res.error || "Failed to save category.");
+      const error = await onSave(payload);
+      if (error) {
+        setServerError(error);
         return;
       }
-
-      onSave(payload);
-      onOpenChange(false);
-    } catch (err: any) {
-      setServerError(err.message || "An unexpected error occurred.");
+      handleOpenChange(false);
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : "Could not save the category.");
     }
   };
 
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
-      title={isEdit ? `Edit Category: ${category?.name}` : "Add Job Category"}
-      description="Manage the category definition, scope, and descriptions used across job listings."
+      onOpenChange={handleOpenChange}
+      title={category ? `Edit Category: ${category.name}` : "Add Job Category"}
+      description="Manage category details and publication. Existing jobs keep their category reference."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        {serverError && (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-600">
-            {serverError}
-          </div>
-        )}
+        {serverError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{serverError}</p>}
 
         <Field id="name" label="Category Name" required error={errors.name?.message}>
-          <Input id="name" placeholder="e.g. Heavy Vehicle Driving, Hospitality" {...register("name")} />
+          <Input id="name" {...register("name")} />
         </Field>
-
         <Field id="description" label="Description" required error={errors.description?.message}>
-          <Textarea
-            id="description"
-            rows={4}
-            placeholder="Detailed description of the roles and specializations in this category..."
-            {...register("description")}
-          />
+          <Textarea id="description" rows={4} {...register("description")} />
         </Field>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field id="slug" label="Slug (optional)" hint="URL slug (auto-generated if empty)" error={errors.slug?.message}>
-            <Input id="slug" placeholder="e.g. driving-transport" {...register("slug")} />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field id="slug" label="Slug" hint="Stable URL identifier; avoid changing after publication." error={errors.slug?.message}>
+            <Input id="slug" {...register("slug")} />
           </Field>
-
-          <Field id="icon" label="Icon Key" hint="Lucide icon identifier" error={errors.icon?.message}>
-            <Input id="icon" placeholder="e.g. Truck, Utensils, Wrench" {...register("icon")} />
+          <Field id="icon" label="Icon Key" hint="Lucide icon identifier." error={errors.icon?.message}>
+            <Input id="icon" {...register("icon")} />
           </Field>
         </div>
-
-        <div className="flex items-center gap-2 pt-1">
-          <input
-            id="agencyConfirmed"
-            type="checkbox"
-            className="size-4 rounded border-slate-300 text-navy-800 focus:ring-navy-500"
-            {...register("agencyConfirmed")}
-          />
-          <label htmlFor="agencyConfirmed" className="text-xs font-medium text-slate-700">
-            Agency Confirmed (Verified specialization)
-          </label>
+        <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+          {category?.agencyConfirmed
+            ? "Agency-confirmed recruitment field. Confirmation cannot be changed here."
+            : "Additional category. New categories are not marked as agency-confirmed."}
         </div>
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
+          <input type="checkbox" className="size-4 rounded border-slate-300" {...register("isPublished")} />
+          Published on the public website
+        </label>
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
-          <ActionButton
-            variant="secondary"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </ActionButton>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="inline-flex items-center gap-2 rounded-lg bg-navy-800 px-4 py-2 text-sm font-medium text-white hover:bg-navy-700 disabled:opacity-50 transition"
-          >
+          <ActionButton variant="secondary" onClick={() => handleOpenChange(false)} disabled={isSubmitting}>Cancel</ActionButton>
+          <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-2 rounded-lg bg-navy-800 px-4 py-2 text-sm font-medium text-white hover:bg-navy-700 disabled:opacity-50">
             {isSubmitting && <Loader2 className="size-4 animate-spin" />}
-            {isEdit ? "Save Changes" : "Create Category"}
+            {category ? "Save Changes" : "Create Category"}
           </button>
         </div>
       </form>

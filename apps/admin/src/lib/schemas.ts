@@ -4,10 +4,13 @@ import { z } from "zod";
 export const countrySchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2, "Country name must be at least 2 characters"),
+  shortName: z.string().optional(),
   region: z.string().min(2, "Region is required"),
-  flag: z.string().optional(),
-  summary: z.string().optional(),
+  flag: z.string().min(1, "Flag or country code is required"),
+  summary: z.string().min(1, "Summary is required"),
+  popularCategories: z.string(),
   imageUrl: z.string().optional(),
+  featured: z.boolean(),
   active: z.boolean(),
 });
 
@@ -22,6 +25,7 @@ export const categorySchema = z.object({
   icon: z.string().optional(),
   jobCount: z.number().optional(),
   agencyConfirmed: z.boolean(),
+  isPublished: z.boolean(),
 });
 
 export type CategoryFormValues = z.infer<typeof categorySchema>;
@@ -45,10 +49,8 @@ export const announcementSchema = z.object({
   id: z.string().optional(),
   title: z.string().min(3, "Title must be at least 3 characters"),
   content: z.string().min(10, "Announcement message must be at least 10 characters"),
-  priority: z.enum(["low", "medium", "high", "urgent"]),
-  audience: z.enum(["all", "candidates", "employers"]),
-  expiryDate: z.string().optional(),
-  active: z.boolean(),
+  publishedAt: z.string().optional(),
+  status: z.enum(["draft", "published", "archived"]),
 });
 
 export type AnnouncementFormValues = z.infer<typeof announcementSchema>;
@@ -59,8 +61,9 @@ export const eventSchema = z.object({
   topic: z.string().min(3, "Event topic / title must be at least 3 characters"),
   description: z.string().min(10, "Description must be at least 10 characters"),
   imageUrl: z.string().optional(),
-  date: z.string().optional(),
+  date: z.string().min(1, "Event date is required"),
   location: z.string().optional(),
+  status: z.enum(["draft", "published", "archived"]),
 });
 
 export type EventFormValues = z.infer<typeof eventSchema>;
@@ -71,7 +74,8 @@ export const faqSchema = z.object({
   question: z.string().min(5, "Question must be at least 5 characters"),
   answer: z.string().min(10, "Answer must be at least 10 characters"),
   category: z.string().min(2, "Category is required"),
-  order: z.number().optional(),
+  order: z.number().int().nonnegative("Display order must be zero or greater"),
+  status: z.enum(["draft", "published", "archived"]),
 });
 
 export type FAQFormValues = z.infer<typeof faqSchema>;

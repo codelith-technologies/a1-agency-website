@@ -7,6 +7,13 @@ export type SupabaseConfig = {
 
 let browserClient: SupabaseClient | null = null;
 
+export function hasSupabaseSettings(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+      || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim(),
+  );
+}
+
 export function isSupabaseConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()

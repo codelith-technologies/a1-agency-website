@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isSupabaseConfigured, readSupabasePublishedFaqs } from "@a1/database";
+import { hasSupabaseSettings, readSupabasePublishedFaqs } from "@a1/database";
 import type { PublicFAQ } from "@/data/faqs";
 import FAQExplorer from "./FAQExplorer";
 
@@ -10,11 +10,13 @@ export default function LiveFAQExplorer({
 }: {
   fallbackFaqs: PublicFAQ[];
 }) {
-  const [faqs, setFaqs] = useState<PublicFAQ[]>(fallbackFaqs);
+  const configured = hasSupabaseSettings();
+  const [faqs, setFaqs] = useState<PublicFAQ[]>(configured ? [] : fallbackFaqs);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"demo" | "live" | "error">(
-    isSupabaseConfigured() ? "live" : "demo",
+    configured ? "live" : "demo",
   );
+  const [loading, setLoading] = useState(configured);
   const [retry, setRetry] = useState(0);
 
   useEffect(() => {
@@ -22,9 +24,11 @@ export default function LiveFAQExplorer({
 
     readSupabasePublishedFaqs().then((result) => {
       if (!active) return;
+      setLoading(false);
       if (!result.configured) {
         setMode("demo");
         setFaqs(fallbackFaqs);
+        setError(null);
         return;
       }
       if (result.error) {
@@ -45,6 +49,12 @@ export default function LiveFAQExplorer({
           order: Number(row.display_order),
         })),
       );
+    }).catch((readError: unknown) => {
+      if (!active) return;
+      setMode("error");
+      setFaqs([]);
+      setLoading(false);
+      setError(readError instanceof Error ? readError.message : "Could not load published FAQs.");
     });
 
     return () => {
@@ -57,7 +67,7 @@ export default function LiveFAQExplorer({
       {error && (
         <div role="alert" style={{ color: "#b91c1c", marginBottom: "1rem" }}>
           <p>{error}</p>
-          <button type="button" onClick={() => setRetry((value) => value + 1)}>Retry</button>
+          <button type="button" onClick={() => { setLoading(true); setRetry((value) => value + 1); }}>Retry</button>
         </div>
       )}
       {mode === "demo" && (
@@ -65,7 +75,9 @@ export default function LiveFAQExplorer({
           Development demo data - Supabase is not configured.
         </p>
       )}
-      <FAQExplorer faqs={[...faqs].sort((a, b) => a.order - b.order)} />
+      {loading
+        ? <p role="status">Loading published FAQs…</p>
+        : <FAQExplorer faqs={[...faqs].sort((a, b) => a.order - b.order)} />}
     </>
   );
 }

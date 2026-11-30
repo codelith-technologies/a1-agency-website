@@ -1,42 +1,24 @@
 import type { Metadata } from "next";
 import { countries } from "@/data";
 import { CountriesClient } from "./CountriesClient";
-import { isSupabaseConfigured, readSupabaseCountries } from "@a1/database";
+import { hasSupabaseSettings, type AdminCountry } from "@a1/database";
 
 export const metadata: Metadata = { title: "Destination Countries" };
 
-export default async function CountriesPage() {
-  const result = await readSupabaseCountries();
-
-  if (!isSupabaseConfigured()) {
-    return <CountriesClient initialCountries={countries} />;
-  }
-  if (result.error) {
-    return (
-      <div>
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          Supabase data is temporarily unavailable. Please retry.
-        </p>
-        <CountriesClient initialCountries={[]} />
-      </div>
-    );
-  }
-
-  const liveCountries = (result.data ?? []).map((row) => ({
-    id: String(row.id),
-    slug: String(row.slug),
-    name: String(row.name),
-    shortName: row.short_name ? String(row.short_name) : undefined,
-    flag: String(row.flag),
-    region: String(row.region),
-    summary: String(row.summary),
-    popularCategories: Array.isArray(row.popular_categories)
-      ? row.popular_categories.map(String)
-      : [],
-    image: row.image_path ? String(row.image_path) : undefined,
-    featured: Boolean(row.featured),
-    active: Boolean(row.active),
-  }));
-
-  return <CountriesClient initialCountries={liveCountries} />;
+export default function CountriesPage() {
+  const demoMode = !hasSupabaseSettings();
+  const demoCountries: AdminCountry[] = demoMode ? countries.map((country) => ({
+    id: country.id,
+    slug: country.slug,
+    name: country.name,
+    short_name: country.shortName ?? null,
+    flag: country.flag,
+    region: country.region,
+    summary: country.summary,
+    popular_categories: country.popularCategories,
+    image_path: country.image ?? null,
+    featured: country.featured,
+    active: country.active,
+  })) : [];
+  return <CountriesClient initialCountries={demoCountries} demoMode={demoMode} />;
 }
