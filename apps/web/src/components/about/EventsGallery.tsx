@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { CalendarDays, Images, MapPin } from "lucide-react";
 import type { RecruitmentEvent } from "@/types/events";
 import styles from "./EventsGallery.module.css";
@@ -35,7 +34,9 @@ export default function EventsGallery({ events }: { events: readonly Recruitment
             {visibleEvents.map((event, index) => (
               <article key={event.id} className={`${styles.card} ${index === 0 && event.isFeatured ? styles.featured : ""}`}>
                 <div className={styles.imageFrame}>
-                  <Image src={event.coverImage.src} alt={event.coverImage.alt} fill sizes={index === 0 && event.isFeatured ? "(min-width: 1280px) 670px, (min-width: 900px) 55vw, 100vw" : "640px"} style={{ objectPosition: event.coverImage.position }} />
+                  {event.coverImage
+                    ? <img src={event.coverImage.src} alt={event.coverImage.alt} className={styles.eventImage} style={{ objectPosition: event.coverImage.position }} />
+                    : <Images size={36} aria-hidden="true" />}
                   {event.isDemo && <span className={styles.sampleLabel}>Development Sample</span>}
                 </div>
                 <div className={styles.body}>

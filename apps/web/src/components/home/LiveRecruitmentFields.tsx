@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { isSupabaseConfigured, readSupabaseJobCategories } from "@a1/database";
+import { hasSupabaseSettings, readSupabaseJobCategories } from "@a1/database";
 import type { JobCategory } from "@/types";
 import { recruitmentFields } from "@/data";
 import { CategoryIcon } from "@/lib/category-icons";
@@ -12,10 +12,10 @@ import styles from "./JobCategories.module.css";
 
 export default function LiveRecruitmentFields() {
   const [categories, setCategories] = useState<JobCategory[]>(
-    isSupabaseConfigured() ? [] : recruitmentFields,
+    hasSupabaseSettings() ? [] : recruitmentFields,
   );
   const [mode, setMode] = useState<"demo" | "live" | "error">(
-    isSupabaseConfigured() ? "live" : "demo",
+    hasSupabaseSettings() ? "live" : "demo",
   );
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -47,6 +47,11 @@ export default function LiveRecruitmentFields() {
         jobCount: 0,
         countries: [],
       })));
+    }).catch((readError: unknown) => {
+      if (!active) return;
+      setMode("error");
+      setCategories([]);
+      setError(readError instanceof Error ? readError.message : "Could not load confirmed recruitment fields.");
     });
     return () => {
       active = false;

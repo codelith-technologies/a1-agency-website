@@ -8,7 +8,7 @@ export type RecruitmentEvent = {
   title: string;
   summary: string;
   category: string;
-  coverImage: { src: string; alt: string; position?: string };
+  coverImage?: { src: string; alt: string; position?: string };
   status: "draft" | "published";
   isFeatured: boolean;
 } & (

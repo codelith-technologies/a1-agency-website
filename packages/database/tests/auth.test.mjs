@@ -167,11 +167,15 @@ test('lazy browser singleton; isolated server clients; optional missing config',
   const env = {};
   const browser = load('client', dependencies, { window: {}, process: { env } });
   assert.equal(browser.createSupabaseBrowserClient(), null);
+  assert.equal(browser.hasSupabaseSettings(), false);
   assert.throws(() => browser.createRequiredSupabaseBrowserClient(), /not configured/);
   env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+  assert.equal(browser.hasSupabaseSettings(), true);
+  assert.equal(browser.isSupabaseConfigured(), false);
   assert.throws(() => browser.createSupabaseBrowserClient(), /Both/);
   env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'test-key';
   assert.equal(browser.createSupabaseBrowserClient(), browser.createRequiredSupabaseBrowserClient());
+  assert.equal(browser.isSupabaseConfigured(), true);
   assert.equal(count, 1);
   const server = load('client', dependencies, { process: { env } });
   assert.notEqual(server.createSupabaseBrowserClient(), server.createSupabaseBrowserClient());
