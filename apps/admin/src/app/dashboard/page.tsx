@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { StatCard, Badge } from "@/components/admin/ui";
 import { StaffRouteAccess } from "@/components/admin/layout/StaffContext";
+import RecruitmentStats from "@/components/admin/applicants/RecruitmentStats";
 import {
   isSupabaseConfigured,
   readSupabaseCountries,
@@ -80,7 +81,6 @@ export default async function DashboardPage() {
   const queryError = [countries, categories, jobs, faqs].find((result) => result.error)?.error;
   const stats = [
     { label: "Published Job Vacancies", value: configured && !queryError ? (jobs.data?.length ?? 0) : 0, icon: Briefcase, iconColor: "text-navy-600" },
-    { label: "Total Applicants", value: "Auth required", icon: Users, iconColor: "text-teal-600" },
     { label: "Employer Requests", value: "Auth required", icon: Building2, iconColor: "text-amber-600" },
     { label: "Pending Reviews", value: "Auth required", icon: Star, iconColor: "text-orange-500" },
     { label: "Active Announcements", value: 0, icon: Bell, iconColor: "text-blue-600" },
@@ -122,6 +122,7 @@ export default async function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
+      <StaffRouteAccess href="/applicants"><RecruitmentStats /></StaffRouteAccess>
       <div>
         <h2 className="mb-3 text-sm font-semibold text-navy-800">Quick Actions</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

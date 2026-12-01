@@ -4,35 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { publicApplicationSchema, validateCv, type PublicApplicationData, type PublicApplicationFormInput } from "@a1/database";
 import { AlertCircle, ArrowUpRight, CheckCircle, FileText, Info, Loader2, Upload, X } from "lucide-react";
 import type { Job } from "@/types";
 import { jobClosingState } from "@/lib/job-presentation";
 import styles from "./ApplicationForm.module.css";
-
-const schema = z.object({
-  // Personal
-  fullName: z.string().min(2, "Full name is required"),
-  nic: z.string().min(9, "Valid NIC number required").max(12),
-  dateOfBirth: z.string().min(1, "Date of birth is required"),
-  district: z.string().min(1, "Please select your district"),
-  address: z.string().min(5, "Address is required"),
-  phone: z.string().min(9, "Valid phone number required"),
-  whatsapp: z.string().optional(),
-  email: z.string().email("Valid email required").optional().or(z.literal("")),
-  // Professional
-  currentOccupation: z.string().min(1, "Current occupation is required"),
-  yearsOfExperience: z.string().min(1, "Please select experience level"),
-  highestQualification: z.string().min(1, "Qualification is required"),
-  professionalQualifications: z.string().optional(),
-  relevantSkills: z.string().optional(),
-  hasDrivingLicence: z.boolean().optional(),
-  overseasExperience: z.string().optional(),
-  // Consent
-  privacyConsent: z.literal(true, { message: "You must agree to proceed" }),
-});
-
-type FormData = z.infer<typeof schema>;
 
 const sriLankaDistricts = ["Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha", "Hambantota", "Jaffna", "Kalutara", "Kandy", "Kegalle", "Kilinochchi", "Kurunegala", "Mannar", "Matale", "Matara", "Monaragala", "Mullaitivu", "Nuwara Eliya", "Polonnaruwa", "Puttalam", "Ratnapura", "Trincomalee", "Vavuniya"];
 const experienceLevels = ["Less than 1 year", "1–2 years", "3–5 years", "5–10 years", "More than 10 years"];
@@ -53,15 +29,15 @@ export default function ApplicationForm({ job }: { job: Job }) {
   const [deadlineError, setDeadlineError] = useState(false);
   const cvInput = useRef<HTMLInputElement>(null);
   const successHeading = useRef<HTMLHeadingElement>(null);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
-    resolver: zodResolver(schema),
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<PublicApplicationFormInput, unknown, PublicApplicationData>({
+    resolver: zodResolver(publicApplicationSchema),
     defaultValues: { hasDrivingLicence: false },
     shouldFocusError: true,
   });
 
   useEffect(() => { if (submitted) successHeading.current?.focus(); }, [submitted]);
 
-  const accessibility = (name: keyof FormData, required = true) => ({
+  const accessibility = (name: keyof PublicApplicationFormInput, required = true) => ({
     "aria-invalid": Boolean(errors[name]), "aria-required": required,
     "aria-describedby": errors[name] ? `${name}-error` : undefined,
   });
@@ -75,12 +51,8 @@ export default function ApplicationForm({ job }: { job: Job }) {
     setCvError("");
     setCvFile(null);
     if (!file) return;
-    const allowedMimeTypes = ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
-    if (!allowedMimeTypes.includes(file.type) || !/\.(pdf|doc|docx)$/i.test(file.name)) {
-      setCvError("Please upload a PDF or Word document (.pdf, .doc, .docx)");
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) { setCvError("File size must not exceed 5 MB"); return; }
+    const validationError = validateCv(file);
+    if (validationError) { setCvError(validationError); return; }
     setCvFile(file);
   };
   const onSubmit = async () => {
@@ -119,7 +91,7 @@ export default function ApplicationForm({ job }: { job: Job }) {
       </FormSection>
       <FormSection number="02" title="Contact information" description="Include your phone number and current home address.">
         <Field id="phone" label="Mobile phone number" error={errors.phone?.message}><input id="phone" type="tel" {...register("phone")} {...accessibility("phone")} autoComplete="tel" placeholder="+94 7X XXX XXXX" className={styles.control} /></Field>
-        <Field id="whatsapp" label="WhatsApp number (if different)" optional><input id="whatsapp" type="tel" {...register("whatsapp")} {...accessibility("whatsapp", false)} className={styles.control} placeholder="+94 7X XXX XXXX" /></Field>
+        <Field id="whatsapp" label="WhatsApp number (if different)" optional error={errors.whatsapp?.message}><input id="whatsapp" type="tel" {...register("whatsapp")} {...accessibility("whatsapp", false)} className={styles.control} placeholder="+94 7X XXX XXXX" /></Field>
         <Field id="email" label="Email address" optional error={errors.email?.message}><input id="email" type="email" {...register("email")} {...accessibility("email", false)} autoComplete="email" className={styles.control} placeholder="your@email.com" /></Field>
         <Field id="district" label="District" error={errors.district?.message}><select id="district" {...register("district")} {...accessibility("district")} className={styles.control}><option value="">Select district</option>{sriLankaDistricts.map((district) => <option key={district} value={district}>{district}</option>)}</select></Field>
         <Field id="address" label="Home address" error={errors.address?.message} full><textarea id="address" {...register("address")} {...accessibility("address")} autoComplete="street-address" rows={3} className={styles.control} placeholder="Your current home address" /></Field>
