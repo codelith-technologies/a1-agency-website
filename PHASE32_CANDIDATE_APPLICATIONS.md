@@ -104,7 +104,7 @@ An authorized operator can inspect `npx supabase db push --help`, run `npx supab
 | Check | Actual result |
 | --- | --- |
 | Existing and new Node tests | 75 passed, 0 failed: 57 existing + 14 shared schema/repository tests + 4 form component tests |
-| Phase 32 real PostgreSQL regression | 67 assertions passed on fresh local PostgreSQL 17; fictional fixtures rolled back |
+| Phase 32 real PostgreSQL regression | 63 assertions passed on fresh local PostgreSQL 17; fictional fixtures rolled back |
 | Phase 28 SQL authorization regression | Passed against the final migrated local schema |
 | All six migrations | Applied successfully to disposable PostgreSQL 17 |
 | `npm run build:web -- --force` | Passed, zero Turbo cache hits |
@@ -122,7 +122,7 @@ Admin lint errors remain in ReviewsClient (3 explicit-any errors), ReviewModal (
 
 Unit/mocked tests exercise schema normalization, phone/email/consent/date validation, field allowlists, no identity upsert, duplicate errors, POST search parameters, detail/history queries, notes/status concurrency, safe failure responses and CV metadata/path helpers. Component tests use jsdom and actual React Hook Form with mocked persistence; they verify failed-save preservation, duplicate-submit prevention, save/reset, duplicate navigation, explicit edit confirmation, returned timestamps and preservation of unsaved notes across parent/status rerenders. Existing AdminShell tests cover polling, focus, visibility, token refresh, transient failure/retry, logout, identity changes and revocation.
 
-SQL tests were rerun against a fresh disposable local PostgreSQL 17 instance on port 55433, with minimal Auth UID/role and Storage table scaffolding. This is real SQL/RLS/trigger/grant execution, not a full Supabase stack. Docker was unavailable. All 63 Phase 32 assertions passed and the test transaction rolled back. The migration and regression suite ran with the Phase 29 publication guard enabled; no hosted database was contacted. The temporary server is stopped after the run. The older `tmp/phase32-pg/` cluster and logs were left intact.
+SQL tests were rerun against a fresh disposable local PostgreSQL 17 instance on port 55433, with minimal Auth UID/role and Storage table scaffolding. This is real SQL/RLS/trigger/grant execution, not a full Supabase stack. Docker was unavailable. All 63 Phase 32 assertions passed and the test transaction rolled back. The migration and regression suite ran with the Phase 29 publication guard enabled; no hosted database was contacted. The temporary server is stopped after the run. The older `tmp/phase32-pg/` cluster was later removed after confirming it was stopped; SQL scripts and text regression outputs remain.
 
 To reproduce SQL tests, create a fresh disposable local PostgreSQL cluster and database named `phase32_test`; apply `supabase/tests/phase32_local_bootstrap.sql`, migrations through Phase 28, `supabase/tests/phase32_job_fixtures.sql`, then the Phase 29 and Phase 32 migrations, and finally `supabase/tests/phase32_recruitment.sql`, each with `psql -v ON_ERROR_STOP=1`. The bootstrap creates cluster roles and must only run on an isolated instance. The fixture script seeds fictional jobs before the Phase 29 guard is installed; the regression suite verifies that guard is enabled and does not disable it. Never run fixture/bootstrap scripts on hosted Supabase.
 

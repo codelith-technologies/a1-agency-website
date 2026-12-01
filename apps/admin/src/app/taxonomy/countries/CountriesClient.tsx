@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Pencil } from "lucide-react";
 import { PageHeader, Badge } from "@/components/admin/ui";
 import { CountryModal } from "@/components/admin/forms/CountryModal";
@@ -90,7 +91,7 @@ export function CountriesClient({ initialCountries, demoMode }: CountriesClientP
           {countries.map((country) => (
             <article key={country.id} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-card">
               <div className="flex min-w-0 items-center gap-3">
-                {country.image_path ? <img src={country.image_path} alt="" className="h-10 w-12 rounded border border-slate-100 object-cover" /> : <span className="text-2xl">{country.flag}</span>}
+                {country.image_path ? <Image src={country.image_path} alt="" width={48} height={40} unoptimized className="h-10 w-12 rounded border border-slate-100 object-cover" /> : <span className="text-2xl">{country.flag}</span>}
                 <div className="min-w-0">
                   <p className="truncate font-medium text-navy-800">{country.name}</p>
                   <p className="text-xs text-slate-400">{country.region}</p>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 interface FormSectionProps {
@@ -244,7 +245,6 @@ export function ActionButton({
   };
 
   if (href) {
-    const Link = require("next/link").default;
     return (
       <Link href={href} className={cn(base, variants[variant], className)}>
         {children}

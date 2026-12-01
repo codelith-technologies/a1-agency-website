@@ -2,7 +2,7 @@
 
 import { useState, useRef, ChangeEvent, DragEvent } from "react";
 import Image from "next/image";
-import { Upload, X, ImageIcon, RefreshCw } from "lucide-react";
+import { Upload, X, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ImageUploadProps {
@@ -87,10 +87,13 @@ export function ImageUpload({
       {preview ? (
         <div className="relative group overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
           <div className={cn("relative mx-auto flex items-center justify-center overflow-hidden", aspectClass)}>
-            <img
+            <Image
               src={preview}
               alt="Uploaded preview"
-              className="h-full w-full object-cover rounded-lg"
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 100vw, 640px"
+              className="rounded-lg object-cover"
             />
           </div>
           <div className="absolute inset-0 bg-navy-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">

@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/admin/ui/Modal";
 import { Field, Input, Textarea, ActionButton } from "@/components/admin/ui";
 import { ImageUpload } from "@/components/admin/ui/ImageUpload";
 import { teamMemberSchema, type TeamMemberFormValues } from "@/lib/schemas";
-import { saveTeamMemberAction, uploadImageToStorage } from "@/lib/actions";
+import { saveTeamMemberAction } from "@/lib/actions";
 
 interface TeamMemberModalProps {
   open: boolean;
@@ -30,8 +30,8 @@ export function TeamMemberModal({
     register,
     handleSubmit,
     reset,
+    control,
     setValue,
-    watch,
     formState: { errors, isSubmitting },
   } = useForm<TeamMemberFormValues>({
     resolver: zodResolver(teamMemberSchema),
@@ -44,6 +44,7 @@ export function TeamMemberModal({
   });
 
   const isEdit = Boolean(member?.id);
+  const imageUrl = useWatch({ control, name: "imageUrl" });
 
   useEffect(() => {
     if (member) {
@@ -55,28 +56,31 @@ export function TeamMemberModal({
         imageUrl: "",
         bio: "",
       });
-      setSelectedFile(null);
     }
-    setServerError(null);
   }, [member, reset, open]);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) {
+      setSelectedFile(null);
+      setServerError(null);
+    }
+    onOpenChange(nextOpen);
+  };
 
   const onSubmit = async (data: TeamMemberFormValues) => {
     setServerError(null);
     try {
-      let finalImageUrl = data.imageUrl;
+      const finalImageUrl = data.imageUrl;
 
-      // Upload profile picture to Storage bucket placeholder
       if (selectedFile) {
-        const uploadRes = await uploadImageToStorage(selectedFile, "team");
-        if (uploadRes.success && uploadRes.url) {
-          finalImageUrl = uploadRes.url;
-        }
+        setServerError("Image uploads are not connected to Supabase Storage.");
+        return;
       }
 
       const payload: TeamMemberFormValues = {
         ...data,
         imageUrl: finalImageUrl,
-        id: member?.id || `team-${Date.now()}`,
+        id: member?.id,
       };
 
       const res = await saveTeamMemberAction(payload);
@@ -87,15 +91,15 @@ export function TeamMemberModal({
 
       onSave(payload);
       onOpenChange(false);
-    } catch (err: any) {
-      setServerError(err.message || "An unexpected error occurred.");
+    } catch (error: unknown) {
+      setServerError(error instanceof Error ? error.message : "An unexpected error occurred.");
     }
   };
 
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title={isEdit ? `Edit Team Member: ${member?.name}` : "Add Team Member"}
       description="Manage agency staff and leadership profiles shown on the public About page."
     >
@@ -119,7 +123,7 @@ export function TeamMemberModal({
         {/* 3. Image Upload Component for Profile Picture */}
         <ImageUpload
           label="Profile Picture / Headshot"
-          value={watch("imageUrl")}
+          value={imageUrl}
           aspectRatio="square"
           onChange={(file, previewUrl) => {
             setSelectedFile(file);
