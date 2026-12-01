@@ -19,8 +19,8 @@ export function useRecruitmentRead<T>(load: () => Promise<RecruitmentResult<T>>)
   }, [load, attempt]);
   return { result: read?.load === load ? read.value : null, retry: () => { setRead(null); setAttempt(n => n + 1); } };
 }
-export function ReadState({ error, retry }: { error?: string | null; retry: () => void }) {
+export function ReadState({ error, retry, loadingMessage = "Loading recruitment records…" }: { error?: string | null; retry: () => void; loadingMessage?: string }) {
   return <div className="rounded-xl border border-slate-200 bg-white p-6" role={error ? "alert" : "status"}>
-    {error || "Loading recruitment records…"} {error && <ActionButton onClick={retry}>Retry</ActionButton>}
+    {error || loadingMessage} {error && <ActionButton onClick={retry}>Retry</ActionButton>}
   </div>;
 }

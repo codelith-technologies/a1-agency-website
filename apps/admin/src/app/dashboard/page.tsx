@@ -17,6 +17,7 @@ import {
 import { StatCard, Badge } from "@/components/admin/ui";
 import { StaffRouteAccess } from "@/components/admin/layout/StaffContext";
 import RecruitmentStats from "@/components/admin/applicants/RecruitmentStats";
+import EnquiryDashboardStats from "@/components/admin/enquiries/EnquiryDashboardStats";
 import {
   isSupabaseConfigured,
   readSupabaseCountries,
@@ -81,11 +82,9 @@ export default async function DashboardPage() {
   const queryError = [countries, categories, jobs, faqs].find((result) => result.error)?.error;
   const stats = [
     { label: "Published Job Vacancies", value: configured && !queryError ? (jobs.data?.length ?? 0) : 0, icon: Briefcase, iconColor: "text-navy-600" },
-    { label: "Employer Requests", value: "Auth required", icon: Building2, iconColor: "text-amber-600" },
     { label: "Pending Reviews", value: "Auth required", icon: Star, iconColor: "text-orange-500" },
     { label: "Active Announcements", value: 0, icon: Bell, iconColor: "text-blue-600" },
     { label: "Upcoming Events", value: 0, icon: Calendar, iconColor: "text-purple-600" },
-    { label: "Unread Messages", value: 0, icon: MessageSquare, iconColor: "text-rose-600" },
     { label: "Published FAQs", value: configured && !queryError ? (faqs.data?.length ?? 0) : 0, icon: HelpCircle, iconColor: "text-slate-600" },
   ];
   const now = new Date();
@@ -119,6 +118,7 @@ export default async function DashboardPage() {
         {stats.map((stat) => (
           <StatCard key={stat.label} {...stat} />
         ))}
+        <StaffRouteAccess href="/employer-requests"><EnquiryDashboardStats /></StaffRouteAccess>
       </div>
 
       {/* Quick Actions */}

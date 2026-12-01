@@ -6,3 +6,5 @@ export * from "./jobs";
 export * from "./content";
 export * from "./recruitment-schemas";
 export * from "./applicants";
+export * from "./enquiry-schemas";
+export * from "./enquiries";

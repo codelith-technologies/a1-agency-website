@@ -66,3 +66,13 @@ Turborepo will concurrently launch:
 npm run build:pages
 ```
 Outputs the complete unified static build for both website and dashboard into `dist/`.
+
+## Employer requests and contact messages
+
+The admin portal manages `employer_requests` and `contact_messages` for active owners,
+administrators, and recruiters. Apply the Phase 33 migration before using these
+modules; row-level security and column grants remain the authority for access.
+
+The public employer and contact forms are still local-only demonstrations. They
+validate entries in the browser but do not transmit or persist them. The employer
+consent choice is therefore not recorded; it is only checked locally in the preview.
