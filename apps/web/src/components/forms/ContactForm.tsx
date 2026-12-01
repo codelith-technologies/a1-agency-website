@@ -3,19 +3,11 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { contactMessageFormSchema, type ContactMessageFormInput } from "@a1/database";
 import { CheckCircle, Loader2 } from "lucide-react";
 import styles from "./ContactForm.module.css";
 
-const schema = z.object({
-  fullName: z.string().trim().min(2, "Full name is required"),
-  phone: z.string().trim().min(9, "Valid phone number is required"),
-  email: z.string().email("Valid email address is required"),
-  subject: z.string().trim().min(2, "Subject is required"),
-  message: z.string().trim().min(10, "Message must be at least 10 characters"),
-});
-
-type FormData = z.infer<typeof schema>;
+type FormData = ContactMessageFormInput;
 
 export default function ContactForm() {
   const [submitted, setSubmitted] = useState(false);
@@ -25,7 +17,7 @@ export default function ContactForm() {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(contactMessageFormSchema),
   });
 
   const onSubmit = async () => {

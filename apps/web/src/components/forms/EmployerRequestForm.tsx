@@ -4,34 +4,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
+import { publicEmployerRequestSchema, type PublicEmployerRequestInput } from "@a1/database";
 import { CheckCircle, AlertCircle, ArrowUpRight, Info, Loader2 } from "lucide-react";
 import { countries } from "@/data";
 import { siteConfig } from "@/config/site";
 import styles from "./EmployerRequestForm.module.css";
 
-// Preserve the existing frontend validation contract, including optional dates.
-const schema = z.object({
-  companyName: z.string().min(2, "Company name is required"),
-  country: z.string().min(1, "Please select country"),
-  website: z.string().refine((value) => !value || z.url().safeParse(value).success, "Enter a valid website URL").optional(),
-  contactPerson: z.string().min(2, "Contact person name is required"),
-  position: z.string().min(2, "Designation / Position is required"),
-  email: z.string().email("Valid corporate email required"),
-  phone: z.string().min(7, "Valid phone / WhatsApp number required"),
-  industry: z.string().min(1, "Please select industry"),
-  jobTitleRequired: z.string().min(2, "Job title / role required"),
-  numberOfWorkers: z.number().min(1, "At least 1 worker required"),
-  requiredExperience: z.string().min(1, "Select required experience"),
-  qualifications: z.string().optional(),
-  salary: z.string().optional(),
-  benefits: z.string().optional(),
-  expectedJoiningDate: z.string().optional(),
-  additionalRequirements: z.string().optional(),
-  privacyConsent: z.literal(true, { error: "You must agree to proceed" }),
-});
-
-type FormData = z.infer<typeof schema>;
+type FormData = PublicEmployerRequestInput;
 
 // Existing employer business sectors, distinct from the recruitment-field catalog.
 // Keep these option values and the country-name payload unchanged.
@@ -71,7 +50,7 @@ export default function EmployerRequestForm() {
   const [reqRef, setReqRef] = useState("");
   const successHeading = useRef<HTMLHeadingElement>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(publicEmployerRequestSchema),
     defaultValues: { numberOfWorkers: 5, privacyConsent: false as never },
     shouldFocusError: true,
   });
@@ -199,7 +178,7 @@ export default function EmployerRequestForm() {
             <span>I confirm that I represent the employer named above and authorize {siteConfig.shortName} to contact me regarding manpower recruitment services.</span>
           </label>
           {errors.privacyConsent && <p id="privacyConsent-error" className={styles.error}><AlertCircle size={14} aria-hidden="true" />{errors.privacyConsent.message}</p>}
-          <p className={styles.privacyNote}>Read our <Link href="/privacy-policy">Privacy Policy</Link>. This development form does not transmit or store your entries.</p>
+          <p className={styles.privacyNote}>Read our <Link href="/privacy-policy">Privacy Policy</Link>. In this development preview, your consent choice and other entries are only validated locally; they are not transmitted or recorded.</p>
         </div>
       </FormSection>
 
