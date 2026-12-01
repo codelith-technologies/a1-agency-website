@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, Star } from "lucide-react";
 import { Modal } from "@/components/admin/ui/Modal";
@@ -29,7 +29,7 @@ export function ReviewModal({
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<ReviewFormValues>({
@@ -45,7 +45,7 @@ export function ReviewModal({
     },
   });
 
-  const rating = watch("rating") || 5;
+  const rating = useWatch({ control, name: "rating" }) || 5;
 
   useEffect(() => {
     if (review) {
@@ -54,8 +54,12 @@ export function ReviewModal({
         rating: review.rating || 5,
       });
     }
-    setServerError(null);
   }, [review, reset, open]);
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) setServerError(null);
+    onOpenChange(nextOpen);
+  };
 
   const onSubmit = async (data: ReviewFormValues) => {
     setServerError(null);
@@ -73,15 +77,15 @@ export function ReviewModal({
 
       onSave(payload);
       onOpenChange(false);
-    } catch (err: any) {
-      setServerError(err.message || "An unexpected error occurred.");
+    } catch (error: unknown) {
+      setServerError(error instanceof Error ? error.message : "An unexpected error occurred.");
     }
   };
 
   return (
     <Modal
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={handleOpenChange}
       title="Edit Review / Testimonial"
       description="Modify candidate or employer feedback, review text, and star rating."
     >

@@ -16,7 +16,9 @@
     "build:admin": "turbo run build --filter=@a1/admin",
     "build:pages": "node scripts/build-gh-pages.mjs",
     "lint": "turbo run lint",
-    "clean": "turbo run clean"
+    "clean": "turbo run clean",
+    "cache:clean": "node scripts/clean-turbo-cache.mjs",
+    "cache:clean:dry-run": "node scripts/clean-turbo-cache.mjs --dry-run"
   },
   "devDependencies": {
     "turbo": "^2.4.4"

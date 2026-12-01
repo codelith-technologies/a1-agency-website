@@ -40,3 +40,10 @@ yarn-error.log*
 next-env.d.ts
 
 supabase/.temp/
+
+# Disposable local SQL regression databases and outputs
+/tmp/phase28-*.*
+/tmp/phase32-*.*
+/tmp/phase32-pg/
+/tmp/phase34a-*.*
+/tmp/phase34a-pg/

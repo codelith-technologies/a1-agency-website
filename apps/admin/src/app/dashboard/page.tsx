@@ -24,9 +24,21 @@ import {
   readSupabaseJobCategories,
   readSupabasePublishedJobs,
   readSupabasePublishedFaqs,
+  readSupabasePublishedAnnouncements,
+  readSupabasePublishedEvents,
+  type SupabaseReadResult,
 } from "@a1/database";
 
 export const metadata: Metadata = { title: "Dashboard" };
+
+function publicCount(
+  result: SupabaseReadResult<Record<string, unknown>>,
+  count: (rows: Record<string, unknown>[]) => number = (rows) => rows.length,
+): number | string {
+  if (!result.configured) return "Not configured";
+  if (result.error || result.data === null) return "Unavailable";
+  return count(result.data);
+}
 
 const quickLinks = [
   {
@@ -61,31 +73,41 @@ const modules = [
   { label: "Employer Requests", href: "/employer-requests", icon: Building2, desc: "Review inbound manpower requests" },
   { label: "Countries", href: "/taxonomy/countries", icon: null, desc: "Manage destination country pages" },
   { label: "Job Categories", href: "/taxonomy/categories", icon: null, desc: "Manage recruitment field taxonomy" },
-  { label: "Reviews", href: "/reviews", icon: Star, desc: "Approve & publish candidate/employer feedback" },
-  { label: "Media Gallery", href: "/media", icon: null, desc: "Upload photos & videos of deployments" },
+  { label: "Reviews", href: "/reviews", icon: Star, desc: "Read-only demonstration; confirm scope before use" },
+  { label: "Media Gallery", href: "/media", icon: null, desc: "Storage integration is deferred" },
   { label: "Announcements", href: "/announcements", icon: Bell, desc: "Time-sensitive notices and alerts" },
   { label: "Events", href: "/events", icon: Calendar, desc: "Recruitment drives & interview days" },
   { label: "FAQs", href: "/faqs", icon: HelpCircle, desc: "Manage frequently asked questions" },
-  { label: "Team Members", href: "/team", icon: null, desc: "Staff profiles displayed on About page" },
+  { label: "Team Members", href: "/team", icon: null, desc: "Team profile management is not connected" },
   { label: "Contact Messages", href: "/contact-messages", icon: MessageSquare, desc: "Inbox from public contact form" },
 ];
 
 export default async function DashboardPage() {
-  const [countries, categories, jobs, faqs] = await Promise.all([
+  const [countries, categories, jobs, faqs, announcements, events] = await Promise.all([
     readSupabaseCountries(),
     readSupabaseJobCategories(),
     readSupabasePublishedJobs(),
     readSupabasePublishedFaqs(),
+    readSupabasePublishedAnnouncements(),
+    readSupabasePublishedEvents(),
   ]);
   const supabaseConfigured = isSupabaseConfigured();
-  const configured = supabaseConfigured && [countries, categories, jobs, faqs].every((result) => result.configured);
-  const queryError = [countries, categories, jobs, faqs].find((result) => result.error)?.error;
+  const publicReads = [countries, categories, jobs, faqs, announcements, events];
+  const configured = supabaseConfigured && publicReads.every((result) => result.configured);
+  const queryError = publicReads.find((result) => result.error)?.error;
   const stats = [
-    { label: "Published Job Vacancies", value: configured && !queryError ? (jobs.data?.length ?? 0) : 0, icon: Briefcase, iconColor: "text-navy-600" },
-    { label: "Pending Reviews", value: "Auth required", icon: Star, iconColor: "text-orange-500" },
-    { label: "Active Announcements", value: 0, icon: Bell, iconColor: "text-blue-600" },
-    { label: "Upcoming Events", value: 0, icon: Calendar, iconColor: "text-purple-600" },
-    { label: "Published FAQs", value: configured && !queryError ? (faqs.data?.length ?? 0) : 0, icon: HelpCircle, iconColor: "text-slate-600" },
+    { label: "Published Job Vacancies", value: publicCount(jobs), icon: Briefcase, iconColor: "text-navy-600" },
+    { label: "Reviews", value: "Demo only", icon: Star, iconColor: "text-orange-500" },
+    { label: "Active Announcements", value: publicCount(announcements), icon: Bell, iconColor: "text-blue-600" },
+    {
+      label: "Upcoming Events",
+      value: publicCount(events, (rows) => rows.filter((event) =>
+        typeof event.event_date === "string" && Date.parse(event.event_date) >= Date.now()
+      ).length),
+      icon: Calendar,
+      iconColor: "text-purple-600",
+    },
+    { label: "Published FAQs", value: publicCount(faqs), icon: HelpCircle, iconColor: "text-slate-600" },
   ];
   const now = new Date();
   const greeting =
@@ -178,9 +200,9 @@ export default async function DashboardPage() {
             { label: "Admin dashboard structure", done: true },
             { label: "Login page & authentication UI", done: true },
             { label: "Supabase database connection", done: configured && !queryError },
-            { label: "File storage (Supabase Storage)", done: true },
-            { label: "Server Actions wired to DB", done: false },
-            { label: "Public forms saving to DB", done: false },
+            { label: "Supabase Storage integration", done: false },
+            { label: "Secure server endpoints (hosting-dependent)", done: false },
+            { label: "Public submissions (disabled by design)", done: false },
           ].map((item) => (
             <div key={item.label} className="flex items-center gap-3">
               {item.done ? (

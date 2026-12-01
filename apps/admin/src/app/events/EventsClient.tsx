@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Plus, Calendar, MapPin, Image as ImageIcon } from "lucide-react";
 import { PageHeader, ActionButton, Badge } from "@/components/admin/ui";
 import { EventModal } from "@/components/admin/forms/EventModal";
@@ -98,7 +99,7 @@ export function EventsClient({ initialEvents, demoMode }: EventsClientProps) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {events.map((event) => (
             <article key={event.id} className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
-              {event.image_path ? <img src={event.image_path} alt="" className="aspect-video w-full bg-slate-100 object-cover" /> : <div className="flex aspect-video w-full items-center justify-center bg-slate-100 text-slate-400"><ImageIcon className="size-8" /></div>}
+              {event.image_path ? <Image src={event.image_path} alt="" width={640} height={360} unoptimized className="aspect-video w-full bg-slate-100 object-cover" /> : <div className="flex aspect-video w-full items-center justify-center bg-slate-100 text-slate-400"><ImageIcon className="size-8" /></div>}
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-start justify-between gap-2">
                   <h2 className="line-clamp-2 font-semibold text-navy-900">{event.title}</h2>
