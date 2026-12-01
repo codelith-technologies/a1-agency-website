@@ -15,6 +15,7 @@ import {
   type JobPayload,
 } from "@a1/database";
 import { FormSection, Field, Input, Textarea, Select } from "@/components/admin/ui";
+import { useUnsavedChangesWarning } from "@/lib/useUnsavedChangesWarning";
 
 const schema = z.object({
   title: z.string().trim().min(3, "Minimum 3 characters").max(120),
@@ -60,12 +61,49 @@ const schema = z.object({
 type FormInput = z.input<typeof schema>;
 type FormData = z.output<typeof schema>;
 
+function toFormInput(job?: AdminJob): FormInput {
+  return {
+    title: job?.title ?? "",
+    reference: job?.reference ?? "",
+    slug: job?.slug ?? "",
+    countryId: job?.country_id ?? "",
+    categoryId: job?.category_id ?? "",
+    employerName: job?.employer_name ?? "",
+    city: job?.city ?? "",
+    salaryMin: job?.salary_min ?? "",
+    salaryMax: job?.salary_max ?? "",
+    vacancyCount: job?.vacancy_count ?? 1,
+    minimumAge: job?.minimum_age ?? "",
+    maximumAge: job?.maximum_age ?? "",
+    employmentType: job?.employment_type ?? "full-time",
+    experienceLevel: job?.experience_level ?? "no-experience",
+    experienceRequirements: job?.experience_requirements ?? "",
+    description: job?.description ?? "",
+    responsibilities: (job?.responsibilities?.length ? job.responsibilities : [""]).map(value => ({ value })),
+    qualifications: (job?.qualifications ?? []).map(value => ({ value })),
+    benefits: (job?.benefits ?? []).map(value => ({ value })),
+    accommodation: job?.accommodation ?? "",
+    food: job?.food ?? "",
+    transportation: job?.transportation ?? "",
+    medical: job?.medical ?? "",
+    insurance: job?.insurance ?? "",
+    workingHours: job?.working_hours ?? "",
+    contractDuration: job?.contract_duration ?? "",
+    closingDate: job?.closing_date ?? "",
+    interviewInformation: job?.interview_information ?? "",
+    otherConditions: job?.other_conditions ?? "",
+    featured: job?.featured ?? false,
+    tags: job?.tags?.join(", ") ?? "",
+  };
+}
+
 function optionalNumber(value: number | "" | undefined): number | null {
   return typeof value === "number" ? value : null;
 }
 
 export function JobForm({ initialJob }: { initialJob?: AdminJob }) {
   const router = useRouter();
+  const [currentJob, setCurrentJob] = useState(initialJob);
   const [countries, setCountries] = useState<{ id: string; name: string }[]>([]);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
   const [optionsError, setOptionsError] = useState<string | null>(null);
@@ -74,41 +112,9 @@ export function JobForm({ initialJob }: { initialJob?: AdminJob }) {
 
   const form = useForm<FormInput, unknown, FormData>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      title: initialJob?.title ?? "",
-      reference: initialJob?.reference ?? "",
-      slug: initialJob?.slug ?? "",
-      countryId: initialJob?.country_id ?? "",
-      categoryId: initialJob?.category_id ?? "",
-      employerName: initialJob?.employer_name ?? "",
-      city: initialJob?.city ?? "",
-      salaryMin: initialJob?.salary_min ?? "",
-      salaryMax: initialJob?.salary_max ?? "",
-      vacancyCount: initialJob?.vacancy_count ?? 1,
-      minimumAge: initialJob?.minimum_age ?? "",
-      maximumAge: initialJob?.maximum_age ?? "",
-      employmentType: initialJob?.employment_type ?? "full-time",
-      experienceLevel: initialJob?.experience_level ?? "no-experience",
-      experienceRequirements: initialJob?.experience_requirements ?? "",
-      description: initialJob?.description ?? "",
-      responsibilities: (initialJob?.responsibilities?.length ? initialJob.responsibilities : [""]).map(value => ({ value })),
-      qualifications: (initialJob?.qualifications?.length ? initialJob.qualifications : []).map(value => ({ value })),
-      benefits: (initialJob?.benefits?.length ? initialJob.benefits : []).map(value => ({ value })),
-      accommodation: initialJob?.accommodation ?? "",
-      food: initialJob?.food ?? "",
-      transportation: initialJob?.transportation ?? "",
-      medical: initialJob?.medical ?? "",
-      insurance: initialJob?.insurance ?? "",
-      workingHours: initialJob?.working_hours ?? "",
-      contractDuration: initialJob?.contract_duration ?? "",
-      closingDate: initialJob?.closing_date ?? "",
-      interviewInformation: initialJob?.interview_information ?? "",
-      otherConditions: initialJob?.other_conditions ?? "",
-      featured: initialJob?.featured ?? false,
-      tags: initialJob?.tags?.join(", ") ?? "",
-    },
+    defaultValues: toFormInput(initialJob),
   });
-  const { register, control, handleSubmit, formState: { errors, isSubmitting } } = form;
+  const { register, control, handleSubmit, formState: { errors, isSubmitting, isDirty } } = form;
   const responsibilities = useFieldArray({ control, name: "responsibilities" });
   const qualifications = useFieldArray({ control, name: "qualifications" });
   const benefits = useFieldArray({ control, name: "benefits" });
@@ -123,6 +129,8 @@ export function JobForm({ initialJob }: { initialJob?: AdminJob }) {
     });
     return () => { active = false; };
   }, []);
+
+  useUnsavedChangesWarning(isDirty);
 
   const save = async (data: FormData) => {
     setSaveError(null);
@@ -164,18 +172,19 @@ export function JobForm({ initialJob }: { initialJob?: AdminJob }) {
       other_conditions: data.otherConditions || null,
       featured: data.featured ?? false,
       tags: data.tags ? data.tags.split(",").map(tag => tag.trim()).filter(Boolean) : [],
-      status: initialJob?.status === "closed" || initialJob?.status === "archived"
-        ? initialJob.status
+      status: currentJob?.status === "closed" || currentJob?.status === "archived"
+        ? currentJob.status
         : "draft",
       published_at: null,
     };
 
-    if (initialJob) {
-      const result = await updateAdminJob(initialJob.id, initialJob.updated_at, payload);
-      if (result.error) setSaveError(result.error);
+    if (currentJob) {
+      const result = await updateAdminJob(currentJob.id, currentJob.updated_at, payload);
+      if (result.error || !result.job) setSaveError(result.error ?? "Could not update the job vacancy.");
       else {
+        setCurrentJob(result.job);
+        form.reset(toFormInput(result.job));
         setSaved(true);
-        router.refresh();
       }
     } else {
       const result = await insertAdminJob(payload);
