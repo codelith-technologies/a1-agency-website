@@ -5,7 +5,7 @@ returns trigger language plpgsql set search_path = '' as $$
 begin
   if new.status = 'published' then
     raise exception 'Publication is blocked until public job-detail routing can include database-created jobs.';
-  end;
+  end if;
   return new;
 end;
 $$;
