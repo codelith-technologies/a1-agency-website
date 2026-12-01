@@ -11,6 +11,10 @@ type StaffResult = { session: StaffSession; error: null } | { session: null; err
 type Client = NonNullable<ReturnType<typeof createSupabaseBrowserClient>>;
 const connectionError = "Unable to connect to authentication services. Please try again.";
 
+export function isTransientStaffSessionError(error: string): boolean {
+  return error === connectionError;
+}
+
 function isConnectionError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const value = error as { name?: string; message?: string; status?: number };

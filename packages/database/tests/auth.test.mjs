@@ -139,6 +139,11 @@ test('network failures differ from invalid credentials', async () => {
   assert.match(offline.error, /connect/);
   assert.equal(invalid.error, 'Invalid email or password.');
 });
+test('only authentication connection failures are retryable during protected checks', () => {
+  const { api } = fixture();
+  assert.equal(api.isTransientStaffSessionError('Unable to connect to authentication services. Please try again.'), true);
+  assert.equal(api.isTransientStaffSessionError('This account is not an active staff account.'), false);
+});
 test('invalid restored staff sessions are cleared locally', async () => {
   const { api, state, document } = fixture({ noProfile: true });
   const result = await api.getStaffSession();
