@@ -66,12 +66,39 @@ DOC, and DOCX. SVG uploads are disabled.
 
 Anonymous users can read only published content. There are deliberately no
 anonymous insert policies for applications, contact messages, employer
-requests, or content. Future submissions must be implemented through a
-validated server-capable workflow with abuse protection.
+requests, or content. Phase 34B adds server-only, validated intake RPCs for the
+runtime application, contact, and employer endpoints; all corresponding
+database flags default off. Public application submissions stay quarantined in
+a private intake table until active recruitment staff review and convert them
+into candidate and application records. Conversion requires explicit staff
+confirmation that the submitted identity and NIC were verified. Reusing an
+existing NIC reuses that candidate without overwriting their profile; if that
+candidate already has an application for the vacancy, conversion is rejected
+and the reviewed enquiry remains available for follow-up. Reapplication to the
+same vacancy is not supported.
+
+An application enquiry accepted while a vacancy was open remains eligible for
+staff conversion if the vacancy closes or is archived before review. This
+preserves an application already received; it does not permit new submissions
+for a closed vacancy. Direct staff application creation and all new public
+submissions continue to require an eligible, open vacancy.
+
+The runtime records rate-limit attempts in a separate service-role RPC
+transaction before attempting the write transaction. Therefore a later
+database rejection still consumes one rate-limit slot. A successful retry with
+the same idempotency key and request fingerprint replays its saved response
+without consuming another slot. No public CV upload is supported.
 
 `public.job_accepts_applications(job_row)` checks publication status and the
-closing date. A future application endpoint must call this check server-side;
-frontend deadline checks are not an authorization boundary.
+closing date. Runtime submission and staff application-creation workflows
+enforce vacancy eligibility in the database; frontend deadline checks are not
+an authorization boundary. Job publication is also default-off and requires
+owner/administrator authorization plus complete, eligible job data.
+
+The operator-only runtime feature function cannot be called by staff roles or
+the public service role. Operational cleanup expires only rate-limit counters
+and retry receipts; it deliberately does not delete applications, enquiries,
+contact messages, or employer requests.
 
 ## Generate TypeScript types
 
@@ -92,6 +119,15 @@ The client factory is exported from `@a1/database` and returns `null` when
 configuration is absent, so static GitHub Pages builds remain usable. Use
 `createRequiredSupabaseBrowserClient()` only from a configured, supported
 runtime; it throws explicitly when configuration is incomplete.
+
+The GitHub Pages admin preview requires the Actions repository variables
+`NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set both
+to the **development demonstration project only**. They are public browser
+configuration, not credentials; never use a service-role key or production
+project here. The Pages build injects these values into the admin bundle only.
+The public website build deliberately receives neither value and remains a
+sample-only preview. A Pages admin login does not enable public form submissions
+or job publication.
 
 Before any integration is enabled, verify with fictional data that anonymous
 reads return published rows only, draft jobs and all applicant/application
@@ -136,14 +172,18 @@ their password. It signs out after a successful update; recovery never grants a
 staff role. A reloaded or expired recovery screen may require a fresh email link.
 
 Configure the development and deployed Site URL and exact redirect allowlist in
-Supabase Auth. Include `http://localhost:3001/reset-password` for local testing
-and the actual HTTPS deployment URL including its admin base path, for example
-`https://YOUR-ORGANIZATION.github.io/a1-agency-website/admin/reset-password`.
-Configure an approved email sender/SMTP provider, appropriate rate limits, and
-disable public signups in the Supabase project if accounts are staff-only.
-Do not use wildcard production redirect URLs. Test expired/reused links and
-email delivery before enabling recovery for staff. No email was sent as part of
-implementation verification.
+Supabase Auth. Add these exact recovery redirect URLs:
+
+- Local admin development: `http://localhost:3001/reset-password`
+- GitHub Pages admin preview:
+  `https://codelith-technologies.github.io/a1-agency-website/admin/reset-password`
+
+Set the GitHub Pages callback in the **development** project's Auth URL
+configuration. Do not use wildcard production redirect URLs. Configure an
+approved email sender/SMTP provider, appropriate rate limits, and disable
+public signups in the Supabase project if accounts are staff-only. Test
+expired/reused links and email delivery before enabling recovery for staff. No
+email was sent as part of implementation verification.
 
 See [Supabase password recovery](https://supabase.com/docs/reference/javascript/auth-resetpasswordforemail)
 and [auth-state events](https://supabase.com/docs/reference/javascript/auth-onauthstatechange).
@@ -163,8 +203,15 @@ while visible. RLS checks active staff status on each database request.
 
 Server-enforced route access, HttpOnly server sessions, trusted submission
 endpoints, public-media delivery, and privileged staff provisioning APIs require
-server-capable hosting. No provider migration is included. Browser logout cannot
-revoke an already-issued access token instantly; it remains valid until expiry.
+server-capable hosting. Phase 34B's public endpoints are in the separate
+`apps/runtime-web` server-rendered app and are not part of the GitHub Pages
+build. The Pages admin is a development-project demonstration only: its workflow
+injects only the two public Supabase variables into admin assets, keeps the
+website sample-only, and does not expose job publication controls. Live
+submissions and job publication must remain disabled for this static preview.
+Do not apply the pending Phase 34B migration remotely until reviewed and
+approved for a staging project. No provider migration is included. Browser
+logout cannot revoke an already-issued access token instantly; it remains valid until expiry.
 Deactivating the staff profile denies protected RLS operations immediately.
 Already-downloaded data cannot be recalled. Use HTTPS and an appropriately short
 JWT lifetime, and consider MFA and CSP before production.

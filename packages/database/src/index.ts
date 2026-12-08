@@ -8,3 +8,4 @@ export * from "./recruitment-schemas";
 export * from "./applicants";
 export * from "./enquiry-schemas";
 export * from "./enquiries";
+export * from "./public-intakes";

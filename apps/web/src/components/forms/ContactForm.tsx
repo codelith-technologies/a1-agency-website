@@ -9,8 +9,15 @@ import styles from "./ContactForm.module.css";
 
 type FormData = ContactMessageFormInput;
 
-export default function ContactForm() {
+export default function ContactForm({ mode = "demo", submitEnquiry }: {
+  mode?: "demo" | "live";
+  submitEnquiry?: (data: FormData, idempotencyKey?: string) => Promise<string | void>;
+}) {
+  const isDemo = mode === "demo";
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [submissionReference, setSubmissionReference] = useState("");
+  const [idempotency, setIdempotency] = useState<{ payload: string; key: string } | null>(null);
 
   const {
     register,
@@ -20,9 +27,23 @@ export default function ContactForm() {
     resolver: zodResolver(contactMessageFormSchema),
   });
 
-  const onSubmit = async () => {
-    await new Promise((r) => setTimeout(r, 1200));
-    setSubmitted(true);
+  const onSubmit = async (data: FormData) => {
+    setSubmitError("");
+    try {
+      if (isDemo) await new Promise((r) => setTimeout(r, 1200));
+      else if (submitEnquiry) {
+        const payload = JSON.stringify(data);
+        const request = idempotency?.payload === payload ? idempotency : { payload, key: crypto.randomUUID() };
+        setIdempotency(request);
+        const reference = await submitEnquiry(data, request.key);
+        if (reference) setSubmissionReference(reference);
+      }
+      else throw new Error("Online contact submissions are unavailable. Contact A-One directly.");
+      setIdempotency(null);
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "The enquiry could not be submitted. Please try again later.");
+    }
   };
 
   if (submitted) {
@@ -31,22 +52,21 @@ export default function ContactForm() {
         <div className="w-14 h-14 bg-teal-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <CheckCircle size={28} className="text-teal-600" />
         </div>
-        <h3 className="text-xl font-bold text-[#0f1f3d] mb-2">Demo Form Validated</h3>
+        <h3 className="text-xl font-bold text-[#0f1f3d] mb-2">{isDemo ? "Demo Form Validated" : "Enquiry received"}</h3>
         <p className="text-sm text-slate-600 mb-6">
-          Your message passed validation. This frontend demo did not transmit or store the data.
+          {isDemo ? "Your message passed validation. This frontend demo did not transmit or store the data." : "Your enquiry was received by A-One for review. We will follow up using the contact details you provided."}
         </p>
-        <button onClick={() => setSubmitted(false)} className={styles.submit}>
-          Try Another Enquiry
-        </button>
+        {!isDemo && submissionReference && <p className="text-sm text-slate-600 mb-6">Enquiry reference: <strong>{submissionReference}</strong></p>}
+        {isDemo && <button onClick={() => setSubmitted(false)} className={styles.submit}>Try Another Enquiry</button>}
       </div>
     );
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className={`${styles.form} space-y-4`} aria-label="Contact enquiry" aria-busy={isSubmitting}>
-      <div className={styles.note}>
+      {isDemo && <div className={styles.note}>
         <p><strong>Try the enquiry experience.</strong> Use test details. This demo checks your entries in your browser; nothing is sent or saved.</p>
-      </div>
+      </div>}
       <div>
         <label htmlFor="fullName" className="form-label">
           Full Name <span className="text-red-500">*</span>
@@ -89,6 +109,7 @@ export default function ContactForm() {
         {errors.message && <p id="message-error" className="form-error" role="alert">{errors.message.message}</p>}
       </div>
 
+      {submitError && <p className="form-error" role="alert">{submitError}</p>}
       <button
         type="submit"
         disabled={isSubmitting}
@@ -96,13 +117,13 @@ export default function ContactForm() {
       >
         {isSubmitting ? (
           <>
-            <Loader2 size={16} className={styles.spinner} aria-hidden="true" /> Validating enquiry...
+            <Loader2 size={16} className={styles.spinner} aria-hidden="true" /> {isDemo ? "Validating enquiry..." : "Sending enquiry..."}
           </>
         ) : (
-          "Validate demo enquiry"
+          isDemo ? "Validate demo enquiry" : "Send enquiry"
         )}
       </button>
-      <p className={styles.footnote} role="status">Demo only. No enquiry is sent to the agency.</p>
+      <p className={styles.footnote} role="status">{isDemo ? "Demo only. No enquiry is sent to the agency." : "Your enquiry will be handled by A-One staff."}</p>
     </form>
   );
 }

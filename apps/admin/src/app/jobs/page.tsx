@@ -12,6 +12,7 @@ const statusVariant: Record<string, "green" | "yellow" | "red" | "slate"> = {
   closed: "red",
   archived: "yellow",
 };
+const isGitHubPagesPreview = process.env.NEXT_PUBLIC_BASE_PATH === "/a1-agency-website/admin";
 
 function formatLkr(value: number | null) {
   if (value == null) return "Not specified";
@@ -62,12 +63,10 @@ export default function JobsPage() {
       && (!status || job.status === status);
   }), [jobs, search, country, category, status]);
 
-  const changeStatus = async (job: AdminJob, nextStatus: "closed" | "archived") => {
-    const label = nextStatus === "closed" ? "close" : "archive";
+  const changeStatus = async (job: AdminJob, nextStatus: "published" | "closed" | "archived") => {
+    const label = nextStatus === "published" ? "publish" : nextStatus === "closed" ? "close" : "archive";
     if (!window.confirm(`Are you sure you want to ${label} "${job.title}"?`)) return;
-    const payload: Partial<JobPayload> = nextStatus === "closed"
-      ? { status: "closed" }
-      : { status: "archived" };
+    const payload: Partial<JobPayload> = { status: nextStatus };
     const result = await updateAdminJob(job.id, job.updated_at, payload);
     if (result.error) setError(result.error);
     else await reload();
@@ -105,6 +104,7 @@ export default function JobsPage() {
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-2">
                     <Link href={`/jobs/edit?id=${encodeURIComponent(job.id)}`} className="text-xs font-medium text-navy-600 underline">Edit</Link>
+                    {job.status === "draft" && !isGitHubPagesPreview && <button type="button" onClick={() => void changeStatus(job, "published")} className="text-xs font-medium text-green-700 underline">Publish</button>}
                     {job.status !== "closed" && job.status !== "archived" && <button type="button" onClick={() => void changeStatus(job, "closed")} className="text-xs text-red-600 underline">Close</button>}
                     {job.status !== "archived" && <button type="button" onClick={() => void changeStatus(job, "archived")} className="text-xs text-slate-600 underline">Archive</button>}
                   </div>
@@ -115,7 +115,9 @@ export default function JobsPage() {
         </table>
       </div>
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-        Publication is currently blocked: the public website uses build-time demo job routes and cannot safely expose database-created job details yet.
+        {isGitHubPagesPreview
+          ? "This GitHub Pages admin preview is connected to the development project for demonstration only. Job publication is unavailable here."
+          : "Publishing requires the database operator to enable the job_publication feature. Database policy also validates staff role, vacancy details, country/category status and closing date."}
       </div>
     </div>
   );
