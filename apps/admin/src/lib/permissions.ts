@@ -6,6 +6,7 @@ const content: readonly StaffRole[] = ["owner", "administrator", "content_editor
 const routes: Record<string, readonly StaffRole[]> = {
   "/jobs": recruitment,
   "/applicants": recruitment,
+  "/application-intakes": recruitment,
   "/employer-requests": recruitment,
   "/contact-messages": recruitment,
   "/taxonomy/countries": content,

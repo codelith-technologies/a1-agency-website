@@ -186,7 +186,7 @@ test("public demo forms use shared validation but do not import persistence oper
   const employerSource = readFileSync(new URL("../../web/src/components/forms/EmployerRequestForm.tsx", import.meta.url), "utf8");
   const contactSource = readFileSync(new URL("../../web/src/components/forms/ContactForm.tsx", import.meta.url), "utf8");
   assert.match(employerSource, /publicEmployerRequestSchema/);
-  assert.match(employerSource, /consent choice and other entries are only validated locally/);
+  assert.match(employerSource, /authorization and other entries are only validated locally/);
   assert.match(contactSource, /contactMessageFormSchema/);
   for (const source of [employerSource, contactSource]) {
     assert.doesNotMatch(source, /createEmployerRequest|createContactMessage/);

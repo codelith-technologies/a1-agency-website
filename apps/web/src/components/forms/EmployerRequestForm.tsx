@@ -45,9 +45,15 @@ function Field({ name, label, optional = false, wide = false, error, children }:
   );
 }
 
-export default function EmployerRequestForm() {
+export default function EmployerRequestForm({ mode = "demo", submitRequest }: {
+  mode?: "demo" | "live";
+  submitRequest?: (data: FormData, idempotencyKey?: string) => Promise<string | void>;
+}) {
+  const isDemo = mode === "demo";
   const [submitted, setSubmitted] = useState(false);
   const [reqRef, setReqRef] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [idempotency, setIdempotency] = useState<{ payload: string; key: string } | null>(null);
   const successHeading = useRef<HTMLHeadingElement>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(publicEmployerRequestSchema),
@@ -59,10 +65,26 @@ export default function EmployerRequestForm() {
     if (submitted) successHeading.current?.focus();
   }, [submitted]);
 
-  const onSubmit = async () => {
-    await new Promise((r) => setTimeout(r, 1500));
-    setReqRef("DEMO-REQ-001");
-    setSubmitted(true);
+  const onSubmit = async (data: FormData) => {
+    setSubmitError("");
+    try {
+      if (isDemo) {
+        await new Promise((r) => setTimeout(r, 1500));
+        setReqRef("DEMO-REQ-001");
+      } else if (submitRequest) {
+        const payload = JSON.stringify(data);
+        const request = idempotency?.payload === payload ? idempotency : { payload, key: crypto.randomUUID() };
+        setIdempotency(request);
+        const reference = await submitRequest(data, request.key);
+        if (reference) setReqRef(reference);
+      } else {
+        throw new Error("Online employer requests are unavailable. Contact A-One directly.");
+      }
+      setIdempotency(null);
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "The request could not be submitted. Please try again later.");
+    }
   };
 
   const accessibility = (name: keyof FormData, required = true) => ({
@@ -75,11 +97,11 @@ export default function EmployerRequestForm() {
     return (
       <section className={styles.success} aria-labelledby="request-success-heading">
         <CheckCircle size={42} aria-hidden="true" className={styles.successIcon} />
-        <p className={styles.successEyebrow}>Development confirmation</p>
-        <h2 id="request-success-heading" ref={successHeading} tabIndex={-1}>Demo request validated.</h2>
-        <p>Your manpower request passed frontend validation. No company information was transmitted or stored by this demo.</p>
-        <p>Live request submission will be enabled when backend integration is completed. To discuss your requirements now, contact A-One directly.</p>
-        <p className={styles.reference}>Demo reference <strong>{reqRef}</strong><span>Preview only — not a live request number.</span></p>
+        <p className={styles.successEyebrow}>{isDemo ? "Development confirmation" : "Request received"}</p>
+        <h2 id="request-success-heading" ref={successHeading} tabIndex={-1}>{isDemo ? "Demo request validated." : "Your request was received for review."}</h2>
+        <p>{isDemo ? "Your manpower request passed frontend validation. No company information was transmitted or stored by this demo." : "Your manpower request was received by A-One for review. The information will be used to follow up about your recruitment requirements."}</p>
+        {isDemo && <><p>Live request submission will be enabled when backend integration is completed. To discuss your requirements now, contact A-One directly.</p><p className={styles.reference}>Demo reference <strong>{reqRef}</strong><span>Preview only — not a live request number.</span></p></>}
+        {!isDemo && reqRef && <p className={styles.reference}>Request reference <strong>{reqRef}</strong><span>Keep this reference for follow-up with A-One.</span></p>}
         <div className={styles.successActions}>
           <Link href="/employers" className={styles.primary}>Return to For Employers <ArrowUpRight size={17} aria-hidden="true" /></Link>
           <Link href="/contact" className={styles.textLink}>Contact A-One <ArrowUpRight size={17} aria-hidden="true" /></Link>
@@ -91,7 +113,7 @@ export default function EmployerRequestForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate className={styles.form} aria-label="Manpower requirement enquiry" aria-busy={isSubmitting}>
-      <div className={styles.demoNote}><Info size={20} aria-hidden="true" /><p><strong>Development preview</strong>This form validates your entries locally. It does not send a request or save your information. For a live enquiry, <Link href="/contact">contact A-One</Link>.</p></div>
+      {isDemo && <div className={styles.demoNote}><Info size={20} aria-hidden="true" /><p><strong>Development preview</strong>This form validates your entries locally. It does not send a request or save your information. For a live enquiry, <Link href="/contact">contact A-One</Link>.</p></div>}
       <p className={styles.requiredNote}>All fields are required unless marked <span>Optional</span>.</p>
       {Object.keys(errors).length > 0 && <p className={styles.errorSummary} role="alert">Please review the highlighted fields. Your request has not been submitted.</p>}
 
@@ -178,15 +200,16 @@ export default function EmployerRequestForm() {
             <span>I confirm that I represent the employer named above and authorize {siteConfig.shortName} to contact me regarding manpower recruitment services.</span>
           </label>
           {errors.privacyConsent && <p id="privacyConsent-error" className={styles.error}><AlertCircle size={14} aria-hidden="true" />{errors.privacyConsent.message}</p>}
-          <p className={styles.privacyNote}>Read our <Link href="/privacy-policy">Privacy Policy</Link>. In this development preview, your consent choice and other entries are only validated locally; they are not transmitted or recorded.</p>
+          <p className={styles.privacyNote}>Read our <Link href="/privacy-policy">Privacy Policy</Link>. {isDemo ? "In this development preview, your authorization and other entries are only validated locally; they are not transmitted or recorded." : "Your authorization to be contacted is recorded with this request."}</p>
         </div>
       </FormSection>
 
       <div className={styles.submitArea}>
+        {submitError && <p className={styles.error} role="alert">{submitError}</p>}
         <button type="submit" disabled={isSubmitting} className={styles.primary}>
-          {isSubmitting ? <><Loader2 size={18} className={styles.spinner} aria-hidden="true" />Validating request...</> : <>Submit Manpower Request <ArrowUpRight size={19} aria-hidden="true" /></>}
+          {isSubmitting ? <><Loader2 size={18} className={styles.spinner} aria-hidden="true" />{isDemo ? "Validating request..." : "Sending request..."}</> : <>{isDemo ? "Validate demo request" : "Submit Manpower Request"} <ArrowUpRight size={19} aria-hidden="true" /></>}
         </button>
-        <p role="status">{isSubmitting ? "Checking your entries locally. No information is being sent." : "Development preview — validation only, no live submission."}</p>
+        <p role="status">{isSubmitting ? isDemo ? "Checking your entries locally. No information is being sent." : "Sending your request securely for staff review." : isDemo ? "Development preview — validation only, no live submission." : "A-One staff will review your request."}</p>
       </div>
     </form>
   );

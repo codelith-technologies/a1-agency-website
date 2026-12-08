@@ -40,6 +40,7 @@ const navGroups = [
     items: [
       { href: "/jobs", label: "Job Vacancies", icon: Briefcase },
       { href: "/applicants", label: "Applicants", icon: Users },
+      { href: "/application-intakes", label: "Public Application Enquiries", icon: Users },
       { href: "/employer-requests", label: "Employer Requests", icon: Building2 },
     ],
   },
